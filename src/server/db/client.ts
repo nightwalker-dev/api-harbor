@@ -20,10 +20,13 @@ async function connect(): Promise<Db> {
     return drizzle({ client: pool, schema }) as unknown as Db;
   }
   // Local development only (refused in production by getEnv()).
+  const fs = await import("node:fs");
+  const fullPath = path.resolve(env.pgliteDir);
+  fs.mkdirSync(fullPath, { recursive: true });
   const { PGlite } = await import("@electric-sql/pglite");
   const { drizzle } = await import("drizzle-orm/pglite");
   const { migrate } = await import("drizzle-orm/pglite/migrator");
-  const client = new PGlite(path.resolve(env.pgliteDir));
+  const client = new PGlite(fullPath);
   const db = drizzle({ client, schema });
   await migrate(db, { migrationsFolder: MIGRATIONS_DIR });
   return db as unknown as Db;

@@ -13,6 +13,7 @@ Completed by Senior Product Engineer, Designer & QA Lead.
 | **Type Checking** | Strict TypeScript compilation | ✅ PASS | `tsc --noEmit` exited code 0 |
 | **Unit Tests** | Domain models, interpolation, redaction, OpenAPI, SSRF | ✅ PASS | 26 unit tests passed in Vitest |
 | **Integration Tests** | Access boundaries, primary journey, secret redaction, mail verification | ✅ PASS | 9 integration tests against PGlite passed |
+| **Benchmark Suite** | Reproducible throughput & latency evaluation | ✅ PASS | `npm run bench` (114k ops/s AES, 545k ops/s Ajv) |
 | **Client Bundles** | Zero secret or server-only module leaks in production assets | ✅ PASS | `scripts/check-client-bundle.mjs` (17 chunks scanned, 0 leaks) |
 | **Production Build** | Next.js App Router Turbopack production compilation | ✅ PASS | `npm run build` compiled all routes statically and dynamically |
 | **Data Integrity** | Synthetic demo data clearly labelled | ✅ PASS | Pinned `[Synthetic Demo Workspace]` banner on demo workspaces |
@@ -26,22 +27,23 @@ Completed by Senior Product Engineer, Designer & QA Lead.
 ```
  RUN  v5.1.0 /Users/pl/Downloads/Api harbor
 
- ✓ tests/unit/assertions.test.ts (3 tests)
  ✓ tests/unit/redact.test.ts (5 tests)
- ✓ tests/unit/history.test.ts (2 tests)
  ✓ tests/unit/interpolate.test.ts (5 tests)
+ ✓ tests/unit/assertions.test.ts (3 tests)
+ ✓ tests/unit/history.test.ts (2 tests)
  ✓ tests/unit/ssrf.test.ts (5 tests)
  ✓ tests/unit/crypto.test.ts (2 tests)
  ✓ tests/unit/schema.test.ts (2 tests)
  ✓ tests/unit/openapi.test.ts (2 tests)
+ ✓ tests/bench/throughput.test.ts (6 tests)
  ✓ tests/integration/primary-journey.test.ts (1 test)
- ✓ tests/integration/mail-verification.test.ts (4 tests)
  ✓ tests/integration/secrets-security.test.ts (2 tests)
  ✓ tests/integration/access-boundaries.test.ts (2 tests)
+ ✓ tests/integration/mail-verification.test.ts (4 tests)
 
- Test Files  12 passed (12)
-      Tests  35 passed (35)
-   Duration  2.45s
+ Test Files  13 passed (13)
+      Tests  41 passed (41)
+   Duration  2.48s
 ```
 
 ---

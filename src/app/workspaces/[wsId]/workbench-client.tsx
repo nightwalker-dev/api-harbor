@@ -12,6 +12,7 @@ import SecretsModal from "./modals/secrets-modal";
 import OpenApiImportModal from "./modals/openapi-import-modal";
 import OpenApiExportModal from "./modals/openapi-export-modal";
 import MembersModal from "./modals/members-modal";
+import { AnchorIcon, GearIcon, ShieldLockIcon, PlusIcon } from "../../components/icons";
 
 interface ActiveRequestState {
   id: string;
@@ -298,7 +299,7 @@ export default function WorkbenchClient({
       <header style={{ height: 48, background: "var(--bg-surface)", borderBottom: "1px solid var(--border-dim)", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px", gap: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 20 }}>⚓</span>
+            <AnchorIcon width={18} height={18} style={{ color: "#3a7cf0" }} />
             <span style={{ fontWeight: 700, color: "var(--primary-bright)", letterSpacing: 0.5, fontSize: 13 }}>API HARBOR</span>
           </div>
 
@@ -333,13 +334,14 @@ export default function WorkbenchClient({
                 <option key={env.id} value={env.id}>{env.name}</option>
               ))}
             </select>
-            <button onClick={() => setIsEnvModalOpen(true)} className="btn-secondary" style={{ padding: "2px 6px", fontSize: 11 }}>
-              ⚙
+            <button onClick={() => setIsEnvModalOpen(true)} className="btn-secondary" style={{ padding: "3px 6px", display: "inline-flex", alignItems: "center" }} title="Configure Environments">
+              <GearIcon width={12} height={12} />
             </button>
           </div>
 
-          <button onClick={() => setIsSecretsModalOpen(true)} className="btn-secondary" style={{ fontSize: 11, padding: "4px 8px" }}>
-            🔒 Secrets ({tree.secretNames.length})
+          <button onClick={() => setIsSecretsModalOpen(true)} className="btn-secondary" style={{ fontSize: 11, padding: "4px 8px", display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <ShieldLockIcon width={13} height={13} style={{ color: "#3a7cf0" }} />
+            <span>Secrets ({tree.secretNames.length})</span>
           </button>
         </div>
 
@@ -377,8 +379,9 @@ export default function WorkbenchClient({
             <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1, color: "var(--primary)", textTransform: "uppercase" }}>
               MANIFEST
             </span>
-            <button onClick={handleCreateCollection} className="btn-secondary" style={{ padding: "2px 6px", fontSize: 11 }}>
-              + Collection
+            <button onClick={handleCreateCollection} className="btn-secondary" style={{ padding: "2px 8px", fontSize: 11, display: "inline-flex", alignItems: "center", gap: 4 }}>
+              <PlusIcon width={11} height={11} />
+              <span>Collection</span>
             </button>
           </div>
 

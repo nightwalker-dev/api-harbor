@@ -12,12 +12,12 @@ Completed by Senior Product Engineer, Designer & QA Lead.
 | **Linting** | Zero ESLint errors or warnings | ✅ PASS | `npm run lint` exited code 0 |
 | **Type Checking** | Strict TypeScript compilation | ✅ PASS | `tsc --noEmit` exited code 0 |
 | **Unit Tests** | Domain models, interpolation, redaction, OpenAPI, SSRF | ✅ PASS | 26 unit tests passed in Vitest |
-| **Integration Tests** | Access boundaries, primary journey, secret redaction, mail verification | ✅ PASS | 7 integration tests against PGlite passed |
+| **Integration Tests** | Access boundaries, primary journey, secret redaction, mail verification | ✅ PASS | 9 integration tests against PGlite passed |
 | **Client Bundles** | Zero secret or server-only module leaks in production assets | ✅ PASS | `scripts/check-client-bundle.mjs` (17 chunks scanned, 0 leaks) |
 | **Production Build** | Next.js App Router Turbopack production compilation | ✅ PASS | `npm run build` compiled all routes statically and dynamically |
 | **Data Integrity** | Synthetic demo data clearly labelled | ✅ PASS | Pinned `[Synthetic Demo Workspace]` banner on demo workspaces |
 | **Security Controls** | Server-side authz, AES-256-GCM secrets, SSRF socket-level guard, Supabase RLS | ✅ PASS | Verified in integration tests & Supabase Security Advisor (0 alerts) |
-| **Mail Verification** | 6-digit OTP, SHA-256 hash at rest, 10-min expiry, rate limiting | ✅ PASS | Verified in `tests/integration/mail-verification.test.ts` |
+| **Mail Verification** | 6-digit OTP, SHA-256 hash at rest, bypass prevention, MCP mail interceptor | ✅ PASS | Verified in `tests/integration/mail-verification.test.ts` |
 
 ---
 
@@ -35,13 +35,13 @@ Completed by Senior Product Engineer, Designer & QA Lead.
  ✓ tests/unit/schema.test.ts (2 tests)
  ✓ tests/unit/openapi.test.ts (2 tests)
  ✓ tests/integration/primary-journey.test.ts (1 test)
- ✓ tests/integration/mail-verification.test.ts (2 tests)
+ ✓ tests/integration/mail-verification.test.ts (4 tests)
  ✓ tests/integration/secrets-security.test.ts (2 tests)
  ✓ tests/integration/access-boundaries.test.ts (2 tests)
 
  Test Files  12 passed (12)
-      Tests  33 passed (33)
-   Duration  1.75s
+      Tests  35 passed (35)
+   Duration  2.45s
 ```
 
 ---

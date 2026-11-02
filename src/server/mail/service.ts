@@ -4,6 +4,7 @@ import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { emailInbox, emailVerifications } from "../db/schema";
 import { AppError } from "../errors";
+import { captureOutboundMail } from "./capture";
 
 export interface MailDeliveryResult {
   messageId: string;
@@ -68,20 +69,18 @@ This code will expire in 10 minutes. If you did not request this, please ignore 
 
 — The API Harbor Team`;
 
-  const [inboxRow] = await db
-    .insert(emailInbox)
-    .values({
-      toEmail: normalizedEmail,
-      subject,
-      bodyText,
-      code,
-    })
-    .returning({ id: emailInbox.id });
+  const capture = await captureOutboundMail(db, {
+    to: normalizedEmail,
+    subject,
+    body: bodyText,
+    code,
+    mcpSource: "Auth:2FA",
+  });
 
   return {
-    messageId: inboxRow?.id || "msg_" + Date.now(),
+    messageId: capture.id,
     capturedCode: code,
-    sentAt: new Date(),
+    sentAt: capture.capturedAt,
   };
 }
 

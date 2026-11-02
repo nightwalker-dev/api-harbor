@@ -55,12 +55,19 @@ export interface Actor {
 export async function resolveSession(db: Db, token: string | undefined | null): Promise<Actor | null> {
   if (!token || token.length > 200) return null;
   const rows = await db
-    .select({ userId: users.id, email: users.email })
+    .select({ userId: users.id, email: users.email, emailVerified: users.emailVerified })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
-    .where(and(eq(sessions.id, hashToken(token)), gt(sessions.expiresAt, new Date())))
+    .where(
+      and(
+        eq(sessions.id, hashToken(token)),
+        gt(sessions.expiresAt, new Date()),
+        eq(users.emailVerified, true),
+      ),
+    )
     .limit(1);
-  return rows[0] ?? null;
+  if (!rows[0]) return null;
+  return { userId: rows[0].userId, email: rows[0].email };
 }
 
 export async function destroySession(db: Db, token: string | undefined | null): Promise<void> {

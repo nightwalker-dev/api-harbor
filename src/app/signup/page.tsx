@@ -30,19 +30,19 @@ export default function SignupPage() {
         // Continue to server verification flow
       }
 
-      // 2. Dispatch industrial-grade verification OTP and capture in mail service
-      const res = await fetch("/api/auth/send-verification", {
+      // 2. Dispatch industrial-grade registration & verification OTP
+      const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: cleanEmail }),
+        body: JSON.stringify({ email: cleanEmail, password }),
       });
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error?.message || "Failed to dispatch verification email");
+        throw new Error(data.error?.message || "Failed to register account");
       }
 
-      // 3. Route directly to verification code entry screen
+      // 3. Route directly to verification code entry screen (NO session cookie was issued yet)
       router.push(`/verify-email?email=${encodeURIComponent(cleanEmail)}`);
     } catch (err: unknown) {
       if (err instanceof Error) setError(err.message);

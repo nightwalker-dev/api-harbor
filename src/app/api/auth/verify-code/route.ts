@@ -34,8 +34,14 @@ export const POST = apiHandler(async (req: NextRequest, ctx) => {
       .values({
         email,
         passwordHash: "verified_email_account",
+        emailVerified: true,
       })
       .returning();
+  } else if (!user.emailVerified) {
+    await ctx.db
+      .update(users)
+      .set({ emailVerified: true })
+      .where(eq(users.id, user.id));
   }
 
   // Issue verified session cookie

@@ -6,11 +6,14 @@ import { AnchorIcon, PlusIcon, FlaskIcon, LayersIcon, ArrowRightIcon, ShieldLock
 
 interface CapturedEmail {
   id: string;
-  to_email: string;
+  to_email?: string;
+  toEmail?: string;
   subject: string;
-  body_text: string;
-  code: string;
-  created_at: string;
+  body_text?: string;
+  bodyText?: string;
+  code?: string;
+  created_at?: string;
+  createdAt?: string;
 }
 
 export default function WorkspaceSelectorClient({ userEmail }: { userEmail: string }) {
@@ -525,11 +528,11 @@ export default function WorkspaceSelectorClient({ userEmail }: { userEmail: stri
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                         <span style={{ fontWeight: 600, color: "#d4d6cd" }}>{email.subject}</span>
                         <span style={{ fontSize: 10, color: "#555d73", fontFamily: "var(--font-mono)" }}>
-                          {new Date(email.created_at).toLocaleTimeString()}
+                          {email.createdAt || email.created_at ? new Date(email.createdAt || email.created_at!).toLocaleTimeString() : ""}
                         </span>
                       </div>
                       <div style={{ color: "#3a7cf0", fontSize: 11, marginBottom: 8, fontFamily: "var(--font-mono)" }}>
-                        To: {email.to_email}
+                        To: {email.toEmail || email.to_email || "unknown"}
                       </div>
                       {email.code && (
                         <div

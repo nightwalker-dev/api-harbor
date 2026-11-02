@@ -6,11 +6,14 @@ import Link from "next/link";
 
 interface CapturedEmail {
   id: string;
-  to_email: string;
+  to_email?: string;
+  toEmail?: string;
   subject: string;
-  body_text: string;
+  body_text?: string;
+  bodyText?: string;
   code: string;
-  created_at: string;
+  created_at?: string;
+  createdAt?: string;
 }
 
 function VerifyEmailInner() {
@@ -29,10 +32,17 @@ function VerifyEmailInner() {
   const fetchInbox = useCallback(async () => {
     try {
       const q = email ? `?email=${encodeURIComponent(email)}` : "";
-      const res = await fetch(`/api/dev/inbox${q}`);
-      const data = await res.json();
-      if (res.ok && data.data?.emails) {
+      let res = await fetch(`/api/dev/inbox${q}`);
+      let data = await res.json();
+      if (res.ok && data.data?.emails && data.data.emails.length > 0) {
         setCapturedEmails(data.data.emails);
+      } else {
+        // Fallback to all intercepted emails if specific filter returned empty
+        res = await fetch("/api/dev/inbox");
+        data = await res.json();
+        if (res.ok && data.data?.emails) {
+          setCapturedEmails(data.data.emails);
+        }
       }
     } catch {
       // ignore
@@ -44,10 +54,17 @@ function VerifyEmailInner() {
     const load = async () => {
       try {
         const q = email ? `?email=${encodeURIComponent(email)}` : "";
-        const res = await fetch(`/api/dev/inbox${q}`);
-        const data = await res.json();
-        if (!ignore && res.ok && data.data?.emails) {
+        let res = await fetch(`/api/dev/inbox${q}`);
+        let data = await res.json();
+        if (!ignore && res.ok && data.data?.emails && data.data.emails.length > 0) {
           setCapturedEmails(data.data.emails);
+        } else if (!ignore) {
+          // Fallback to all intercepted emails
+          res = await fetch("/api/dev/inbox");
+          data = await res.json();
+          if (!ignore && res.ok && data.data?.emails) {
+            setCapturedEmails(data.data.emails);
+          }
         }
       } catch {
         // ignore
@@ -213,41 +230,45 @@ function VerifyEmailInner() {
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 180, overflowY: "auto" }}>
-          {capturedEmails.map((item) => (
-            <div
-              key={item.id}
-              style={{
-                background: "var(--bg-elevated)",
-                border: "1px solid var(--border-dim)",
-                borderRadius: 4,
-                padding: "8px 12px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <div>
-                <div style={{ fontSize: 11, color: "var(--primary)" }}>To: {item.to_email}</div>
-                <div style={{ fontSize: 12, color: "var(--primary-bright)", fontWeight: 500, marginTop: 2 }}>
-                  {item.subject}
+          {capturedEmails.map((item) => {
+            const recipient = item.toEmail || item.to_email || "";
+            return (
+              <div
+                key={item.id}
+                style={{
+                  background: "var(--bg-elevated)",
+                  border: "1px solid var(--border-dim)",
+                  borderRadius: 4,
+                  padding: "8px 12px",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 11, color: "var(--primary)" }}>To: {recipient}</div>
+                  <div style={{ fontSize: 12, color: "var(--primary-bright)", fontWeight: 500, marginTop: 2 }}>
+                    {item.subject}
+                  </div>
                 </div>
-              </div>
 
-              {item.code && (
-                <button
-                  onClick={() => {
-                    setCode(item.code);
-                    setEmail(item.to_email);
-                  }}
-                  className="btn-secondary"
-                  style={{ fontSize: 11, padding: "4px 8px", color: "var(--secondary)", borderColor: "var(--secondary)" }}
-                  title="Click to fill this code automatically"
-                >
-                  Quick Fill: <strong>{item.code}</strong>
-                </button>
-              )}
-            </div>
-          ))}
+                {item.code && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCode(item.code);
+                      if (recipient) setEmail(recipient);
+                    }}
+                    className="btn-secondary"
+                    style={{ fontSize: 11, padding: "4px 8px", color: "var(--secondary)", borderColor: "var(--secondary)" }}
+                    title="Click to fill this code automatically"
+                  >
+                    Quick Fill: <strong>{item.code}</strong>
+                  </button>
+                )}
+              </div>
+            );
+          })}
 
           {capturedEmails.length === 0 && (
             <div style={{ fontSize: 11, color: "var(--primary)", textAlign: "center", padding: 12 }}>

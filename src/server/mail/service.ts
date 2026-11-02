@@ -19,21 +19,23 @@ export function hashCode(code: string): string {
 export async function sendVerificationOtp(db: Db, email: string): Promise<MailDeliveryResult> {
   const normalizedEmail = email.toLowerCase().trim();
 
-  // Rate-limiting check: at most 1 code every 30 seconds per email
-  const thirtySecondsAgo = new Date(Date.now() - 30 * 1000);
+  // Rate-limiting check: at most 1 code every 30 seconds in prod (3 seconds in dev) per email
+  const throttleMs = process.env.NODE_ENV === "production" ? 30 * 1000 : 3 * 1000;
+  const throttleThreshold = new Date(Date.now() - throttleMs);
   const [recent] = await db
     .select({ id: emailVerifications.id })
     .from(emailVerifications)
     .where(
       and(
         eq(emailVerifications.email, normalizedEmail),
-        gt(emailVerifications.createdAt, thirtySecondsAgo),
+        gt(emailVerifications.createdAt, throttleThreshold),
       ),
     )
     .limit(1);
 
   if (recent) {
-    throw new AppError("RATE_LIMITED", "Please wait 30 seconds before requesting another code.");
+    const waitSec = Math.ceil(throttleMs / 1000);
+    throw new AppError("RATE_LIMITED", `Please wait ${waitSec} seconds before requesting another code.`);
   }
 
   // Generate cryptographically secure 6-digit numerical OTP

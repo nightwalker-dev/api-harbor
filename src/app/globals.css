@@ -1,0 +1,197 @@
+@layer base {
+  :root {
+    --bg-harbor: #030407;
+    --bg-surface: #0a0d14;
+    --bg-subtle: #121620;
+    --bg-elevated: #1a1f2c;
+    --border-dim: #222736;
+    --border-bright: #363d52;
+
+    --primary: #A5A79B;
+    --primary-bright: #d4d6cd;
+    --secondary: #D4FF24;
+    --secondary-dark: #a8d100;
+    --accent: #1558C9;
+    --accent-light: #3a7cf0;
+    --highlight: #E8D2B5;
+    --highlight-dark: #c29d73;
+
+    --status-pass: #D4FF24;
+    --status-fail: #ff5c5c;
+    --status-warn: #E8D2B5;
+    --status-info: #3a7cf0;
+
+    --method-get: #3a7cf0;
+    --method-post: #D4FF24;
+    --method-put: #E8D2B5;
+    --method-patch: #f59e0b;
+    --method-delete: #ff5c5c;
+    --method-head: #8b5cf6;
+    --method-options: #ec4899;
+
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  background-color: var(--bg-harbor);
+  color: var(--primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Accessibility focus rings */
+:focus-visible {
+  outline: 2px solid var(--accent-light);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-harbor);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-dim);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-bright);
+}
+
+/* Form controls */
+input, textarea, select, button {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+input, textarea, select {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-dim);
+  color: var(--primary-bright);
+  padding: 6px 10px;
+  border-radius: 4px;
+  transition: border-color 0.15s ease;
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: var(--accent-light);
+  outline: none;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 4px;
+  padding: 6px 12px;
+  font-weight: 500;
+  transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.05s ease;
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background-color: var(--secondary);
+  color: #030407;
+  font-weight: 600;
+}
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--secondary-dark);
+}
+
+.btn-secondary {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-dim);
+  color: var(--primary-bright);
+}
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--bg-elevated);
+  border-color: var(--border-bright);
+}
+
+.btn-accent {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+.btn-accent:hover:not(:disabled) {
+  background-color: var(--accent-light);
+}
+
+.btn-danger {
+  background-color: rgba(255, 92, 92, 0.15);
+  border: 1px solid rgba(255, 92, 92, 0.4);
+  color: #ff7878;
+}
+.btn-danger:hover:not(:disabled) {
+  background-color: rgba(255, 92, 92, 0.25);
+}
+
+/* Method Badges */
+.badge-method {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  letter-spacing: 0.5px;
+  display: inline-block;
+  line-height: 1;
+}
+.badge-GET { background: rgba(58, 124, 240, 0.15); color: var(--method-get); }
+.badge-POST { background: rgba(212, 255, 36, 0.15); color: var(--method-post); }
+.badge-PUT { background: rgba(232, 210, 181, 0.15); color: var(--method-put); }
+.badge-PATCH { background: rgba(245, 158, 11, 0.15); color: var(--method-patch); }
+.badge-DELETE { background: rgba(255, 92, 92, 0.15); color: var(--method-delete); }
+.badge-HEAD { background: rgba(139, 92, 246, 0.15); color: var(--method-head); }
+.badge-OPTIONS { background: rgba(236, 72, 153, 0.15); color: var(--method-options); }
+
+/* Monospace code blocks */
+code, pre {
+  font-family: var(--font-mono);
+}
+pre {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-dim);
+  padding: 10px;
+  border-radius: 4px;
+  overflow: auto;
+  font-size: 12px;
+  color: var(--primary-bright);
+}

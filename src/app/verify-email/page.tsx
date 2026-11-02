@@ -1,9 +1,17 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, Suspense, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { supabase } from "@/lib/supabase";
 import Link from "next/link";
+
+interface CapturedEmail {
+  id: string;
+  to_email: string;
+  subject: string;
+  body_text: string;
+  code: string;
+  created_at: string;
+}
 
 function VerifyEmailInner() {
   const router = useRouter();
@@ -11,94 +19,72 @@ function VerifyEmailInner() {
   const emailParam = searchParams.get("email") || "";
 
   const [email, setEmail] = useState(emailParam);
-  const [token, setToken] = useState("");
+  const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [capturedEmails, setCapturedEmails] = useState<CapturedEmail[]>([]);
 
-  // Automatically check if Supabase session is established from email link
+  const fetchInbox = useCallback(async () => {
+    try {
+      const q = email ? `?email=${encodeURIComponent(email)}` : "";
+      const res = await fetch(`/api/dev/inbox${q}`);
+      const data = await res.json();
+      if (res.ok && data.data?.emails) {
+        setCapturedEmails(data.data.emails);
+      }
+    } catch {
+      // ignore
+    }
+  }, [email]);
+
   useEffect(() => {
-    const handleAuthChange = async () => {
-      const { data } = await supabase.auth.getSession();
-      if (data.session?.user) {
-        // User confirmed via email link! Sync session to API Harbor
-        await fetch("/api/auth/supabase-sync", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: data.session.user.email,
-            supabaseUserId: data.session.user.id,
-          }),
-        });
-        router.push("/");
-        router.refresh();
+    let ignore = false;
+    const load = async () => {
+      try {
+        const q = email ? `?email=${encodeURIComponent(email)}` : "";
+        const res = await fetch(`/api/dev/inbox${q}`);
+        const data = await res.json();
+        if (!ignore && res.ok && data.data?.emails) {
+          setCapturedEmails(data.data.emails);
+        }
+      } catch {
+        // ignore
       }
     };
-    handleAuthChange();
-
-    const { data: listener } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (session?.user && (event === "SIGNED_IN" || event === "USER_UPDATED")) {
-        await fetch("/api/auth/supabase-sync", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: session.user.email,
-            supabaseUserId: session.user.id,
-          }),
-        });
-        router.push("/");
-        router.refresh();
-      }
-    });
-
+    load();
+    const interval = setInterval(load, 3000);
     return () => {
-      listener.subscription.unsubscribe();
+      ignore = true;
+      clearInterval(interval);
     };
-  }, [router]);
+  }, [email]);
 
-  const handleVerifyOtp = async (e: React.FormEvent) => {
+  const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token.trim()) return;
+    if (!code.trim() || !email.trim()) return;
     setError(null);
     setLoading(true);
 
     try {
-      const { data, error: verifyError } = await supabase.auth.verifyOtp({
-        email: email.trim(),
-        token: token.trim(),
-        type: "signup",
+      const res = await fetch("/api/auth/verify-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim(),
+          code: code.trim(),
+        }),
       });
 
-      if (verifyError) {
-        // Try 'email' type as fallback
-        const { data: retryData, error: retryError } = await supabase.auth.verifyOtp({
-          email: email.trim(),
-          token: token.trim(),
-          type: "email",
-        });
-        if (retryError) throw retryError;
-        if (retryData.user) {
-          await fetch("/api/auth/supabase-sync", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: retryData.user.email, supabaseUserId: retryData.user.id }),
-          });
-          router.push("/");
-          router.refresh();
-          return;
-        }
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error?.message || "Verification failed");
       }
 
-      if (data.user) {
-        await fetch("/api/auth/supabase-sync", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: data.user.email, supabaseUserId: data.user.id }),
-        });
-        router.push("/");
-        router.refresh();
-      }
+      // Success! User is verified and session cookie is set
+      router.push("/");
+      router.refresh();
     } catch (err: unknown) {
       if (err instanceof Error) setError(err.message);
       else setError("Verification failed. Please check the code.");
@@ -108,38 +94,42 @@ function VerifyEmailInner() {
   };
 
   const handleResend = async () => {
-    if (!email) {
-      setError("Please enter your email address to resend confirmation.");
+    if (!email.trim()) {
+      setError("Please enter your email address.");
       return;
     }
     setError(null);
     setResending(true);
     try {
-      const { error: resendError } = await supabase.auth.resend({
-        type: "signup",
-        email: email.trim(),
+      const res = await fetch("/api/auth/send-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
       });
-      if (resendError) throw resendError;
-      setMessage("A new verification email has been sent. Please check your inbox!");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || "Failed to resend code");
+
+      setMessage("A fresh verification code has been dispatched to your email!");
+      await fetchInbox();
     } catch (err: unknown) {
       if (err instanceof Error) setError(err.message);
-      else setError("Failed to resend verification email.");
+      else setError("Failed to send verification email.");
     } finally {
       setResending(false);
     }
   };
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg-harbor)" }}>
-      <div style={{ width: "100%", maxWidth: 420, padding: 32, background: "var(--bg-surface)", border: "1px solid var(--border-dim)", borderRadius: 8 }}>
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "var(--bg-harbor)", padding: 20 }}>
+      <div style={{ width: "100%", maxWidth: 460, background: "var(--bg-surface)", border: "1px solid var(--border-dim)", borderRadius: 8, padding: 32 }}>
         <div style={{ marginBottom: 24, textAlign: "center" }}>
-          <div style={{ fontSize: 32, marginBottom: 8 }}>✉️</div>
+          <div style={{ fontSize: 32, marginBottom: 8 }}>🔐</div>
           <h1 style={{ fontSize: 18, fontWeight: 700, color: "var(--primary-bright)", marginBottom: 6 }}>
-            Check Your Email
+            Verify Your Email Address
           </h1>
           <p style={{ color: "var(--primary)", fontSize: 13, lineHeight: 1.5 }}>
-            We sent a verification link &amp; confirmation code to{" "}
-            <strong style={{ color: "var(--secondary)" }}>{email || "your email address"}</strong>.
+            Enter the 6-digit confirmation code dispatched to{" "}
+            <strong style={{ color: "var(--secondary)" }}>{email || "your email"}</strong> to activate your workspace.
           </p>
         </div>
 
@@ -155,56 +145,115 @@ function VerifyEmailInner() {
           </div>
         )}
 
-        <form onSubmit={handleVerifyOtp} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          {!emailParam && (
-            <div>
-              <label htmlFor="verify-email-input" style={{ display: "block", marginBottom: 6, fontSize: 12, fontWeight: 500, color: "var(--primary)" }}>
-                Email address
-              </label>
-              <input
-                id="verify-email-input"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                style={{ width: "100%" }}
-              />
-            </div>
-          )}
+        <form onSubmit={handleVerify} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div>
+            <label htmlFor="verify-email-input" style={{ display: "block", marginBottom: 6, fontSize: 12, fontWeight: 500, color: "var(--primary)" }}>
+              Account Email
+            </label>
+            <input
+              id="verify-email-input"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              placeholder="developer@example.com"
+              style={{ width: "100%", fontSize: 13 }}
+            />
+          </div>
 
           <div>
             <label htmlFor="verify-code-input" style={{ display: "block", marginBottom: 6, fontSize: 12, fontWeight: 500, color: "var(--primary)" }}>
-              6-Digit Confirmation Code
+              6-Digit Verification Code
             </label>
             <input
               id="verify-code-input"
               type="text"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              placeholder="123456"
-              maxLength={12}
-              style={{ width: "100%", letterSpacing: 3, textAlign: "center", fontSize: 16, fontFamily: "var(--font-mono)" }}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="••••••"
+              maxLength={10}
+              required
+              autoFocus
+              style={{ width: "100%", letterSpacing: 4, textAlign: "center", fontSize: 20, fontFamily: "var(--font-mono)", fontWeight: 700 }}
             />
           </div>
 
-          <button type="submit" disabled={loading || !token.trim()} className="btn-primary" style={{ width: "100%", padding: "8px 0" }}>
-            {loading ? "Verifying..." : "Confirm Email & Proceed"}
+          <button type="submit" disabled={loading || !code.trim() || !email.trim()} className="btn-primary" style={{ width: "100%", padding: "10px 0", fontSize: 13, justifyContent: "center" }}>
+            {loading ? "Verifying code..." : "Verify Code & Enter Harbor"}
           </button>
         </form>
 
-        <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px solid var(--border-dim)", display: "flex", flexDirection: "column", gap: 10, textAlign: "center", fontSize: 12 }}>
+        <div style={{ marginTop: 20, display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, borderTop: "1px solid var(--border-dim)", paddingTop: 14 }}>
           <button
             onClick={handleResend}
             disabled={resending}
-            className="btn-secondary"
-            style={{ width: "100%", justifyContent: "center" }}
+            style={{ color: "var(--secondary)", textDecoration: "underline", fontSize: 12, padding: 0 }}
           >
-            {resending ? "Sending..." : "Resend Verification Email"}
+            {resending ? "Sending..." : "Resend Code"}
           </button>
 
           <Link href="/login" style={{ color: "var(--primary)", textDecoration: "none" }}>
             Back to Sign in
           </Link>
+        </div>
+      </div>
+
+      {/* Captured Mail Service Inspector (Live In-App Mailbox) */}
+      <div style={{ width: "100%", maxWidth: 460, marginTop: 20, background: "var(--bg-subtle)", border: "1px solid var(--border-dim)", borderRadius: 8, padding: 16 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <span>📬</span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: "var(--primary-bright)" }}>
+              Live Captured Mail Inbox ({capturedEmails.length})
+            </span>
+          </div>
+          <span style={{ fontSize: 10, color: "var(--secondary)", background: "rgba(212, 255, 36, 0.1)", padding: "2px 6px", borderRadius: 4 }}>
+            Active
+          </span>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 180, overflowY: "auto" }}>
+          {capturedEmails.map((item) => (
+            <div
+              key={item.id}
+              style={{
+                background: "var(--bg-elevated)",
+                border: "1px solid var(--border-dim)",
+                borderRadius: 4,
+                padding: "8px 12px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 11, color: "var(--primary)" }}>To: {item.to_email}</div>
+                <div style={{ fontSize: 12, color: "var(--primary-bright)", fontWeight: 500, marginTop: 2 }}>
+                  {item.subject}
+                </div>
+              </div>
+
+              {item.code && (
+                <button
+                  onClick={() => {
+                    setCode(item.code);
+                    setEmail(item.to_email);
+                  }}
+                  className="btn-secondary"
+                  style={{ fontSize: 11, padding: "4px 8px", color: "var(--secondary)", borderColor: "var(--secondary)" }}
+                  title="Click to fill this code automatically"
+                >
+                  Quick Fill: <strong>{item.code}</strong>
+                </button>
+              )}
+            </div>
+          ))}
+
+          {capturedEmails.length === 0 && (
+            <div style={{ fontSize: 11, color: "var(--primary)", textAlign: "center", padding: 12 }}>
+              Click <strong>&quot;Resend Code&quot;</strong> above to generate and capture a verification email.
+            </div>
+          )}
         </div>
       </div>
     </div>

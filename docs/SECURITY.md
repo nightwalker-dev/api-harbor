@@ -34,6 +34,17 @@ This document outlines the security architecture, threat model, and defense-in-d
    - PostgreSQL-persisted fixed-window token bucket limiter (`src/server/rate-limit.ts`).
    - Applied to signups (5/hour), logins (10/15min), test runs (60/min), and OpenAPI imports (10/min).
 
+7. **Row-Level Security (RLS) & Multi-Tenancy:**
+   - All tables (`workspaces`, `memberships`, `collections`, `requests`, `environments`, `secrets`, `test_runs`, `run_results`, `rate_limits`, `users`, `sessions`, `email_verifications`, `email_inbox`) have strict PostgreSQL Row-Level Security (RLS) enabled.
+   - Enforces workspace isolation policies via `is_workspace_member(workspace_id)` with `SECURITY INVOKER` protection, verified with Supabase Security Advisors (0 un-policied tables).
+
+8. **Industrial Mail Verification & 2FA:**
+   - 6-digit cryptographic OTP generation (`randomInt(100000, 999999)`).
+   - Codes are stored strictly as SHA-256 hashes (`code_hash`), never in cleartext.
+   - Expire after 10 minutes; rate-limited to at most 1 dispatch per 30 seconds per email.
+   - Brute-force lockout after 5 incorrect attempts.
+   - In-app mail capture (`email_inbox`) provides instant verification in development and an auditable delivery log.
+
 ---
 
 ## 2. Cryptographic Controls
@@ -41,3 +52,4 @@ This document outlines the security architecture, threat model, and defense-in-d
 - **Passwords:** Hashed with `scrypt` (N=16384, r=8, p=1, keylen=64) with unique 16-byte random salts. Verification runs constant-time `timingSafeEqual`. Failed lookups execute dummy hash verification to eliminate timing oracle vulnerabilities.
 - **Sessions:** Session IDs are 256-bit random tokens, hashed via SHA-256 before storage in the database. Cookies are configured with `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` in production.
 - **Secret Encryption:** Handled via Node standard `crypto.createCipheriv` using authenticated encryption (`aes-256-gcm`).
+- **OTP Verification Hashes:** SHA-256 cryptographic digest protects one-time passcodes at rest.

@@ -206,3 +206,30 @@ export const rateLimits = pgTable("rate_limits", {
   count: integer("count").notNull(),
   windowStart: ts("window_start").notNull(),
 });
+
+export const emailVerifications = pgTable(
+  "email_verifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull(),
+    codeHash: text("code_hash").notNull(),
+    attempts: integer("attempts").default(0).notNull(),
+    expiresAt: ts("expires_at").notNull(),
+    verifiedAt: ts("verified_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("email_verifications_email_idx").on(t.email)],
+);
+
+export const emailInbox = pgTable(
+  "email_inbox",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    toEmail: text("to_email").notNull(),
+    subject: text("subject").notNull(),
+    bodyText: text("body_text").notNull(),
+    code: text("code"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("email_inbox_email_idx").on(t.toEmail)],
+);

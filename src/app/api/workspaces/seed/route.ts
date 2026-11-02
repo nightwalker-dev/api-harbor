@@ -15,30 +15,40 @@ export const POST = apiHandler(async (_req, ctx) => {
     actor.userId
   );
 
-  // Create staging & production demo environments
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://api-harbor-demo.supabase.co";
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.dummy_anon_key_for_testing";
+
+  // Create staging & cloud environments
   const stagingEnv = await envRepo.insertEnvironment(ctx.db, ws.id, {
     name: "Staging (Synthetic)",
     variables: [
       { key: "baseUrl", value: "https://httpbin.org" },
+      { key: "supabaseUrl", value: supabaseUrl },
+      { key: "firebaseUrl", value: "https://identitytoolkit.googleapis.com/v1" },
       { key: "apiVersion", value: "v1" },
     ],
   });
 
-  // Create a secret
+  // Create secrets
   await envRepo.upsertSecret(
     ctx.db,
     ws.id,
     "DEMO_AUTH_TOKEN",
     "synthetic-jwt-token-9876543210-harbor-secret"
   );
+  await envRepo.upsertSecret(
+    ctx.db,
+    ws.id,
+    "SUPABASE_ANON_KEY",
+    supabaseKey
+  );
 
-  // Create collections
+  // 1. Core API Collection
   const col = await colRepo.insertCollection(ctx.db, ws.id, {
     name: "Core API (Synthetic demo)",
     description: "Synthetic demo collection for testing contracts and headers.",
   });
 
-  // Create requests in this collection
   await colRepo.insertRequests(ctx.db, ws.id, col.id, [
     {
       name: "Get User Profile",
@@ -81,6 +91,49 @@ export const POST = apiHandler(async (_req, ctx) => {
       assertions: [
         { type: "status", op: "eq", value: 200 },
         { type: "jsonPath", path: "$.json.title", op: "eq", value: "Harbor Vessel" },
+      ],
+      responseSchema: null,
+    },
+  ]);
+
+  // 2. Supabase Cloud Collection
+  const supaCol = await colRepo.insertCollection(ctx.db, ws.id, {
+    name: "Supabase Cloud API (Synthetic demo)",
+    description: "PostgREST endpoints for Supabase database tables with automated assertions.",
+  });
+
+  await colRepo.insertRequests(ctx.db, ws.id, supaCol.id, [
+    {
+      name: "List Workspaces (Supabase REST)",
+      method: "GET",
+      url: "{{supabaseUrl}}/rest/v1/workspaces?select=*",
+      headers: [
+        { key: "apikey", value: "{{secret:SUPABASE_ANON_KEY}}", enabled: true },
+        { key: "Authorization", value: "Bearer {{secret:SUPABASE_ANON_KEY}}", enabled: true },
+      ],
+      query: [],
+      body: { mode: "none", content: "" },
+      auth: { type: "apiKey", headerName: "apikey", secretRef: "SUPABASE_ANON_KEY" },
+      assertions: [
+        { type: "status", op: "eq", value: 200 },
+        { type: "latency", op: "lt", value: 2000 },
+      ],
+      responseSchema: {
+        type: "array",
+      },
+    },
+    {
+      name: "Check Rate Limits (Supabase REST)",
+      method: "GET",
+      url: "{{supabaseUrl}}/rest/v1/rate_limits?select=*",
+      headers: [
+        { key: "apikey", value: "{{secret:SUPABASE_ANON_KEY}}", enabled: true },
+      ],
+      query: [],
+      body: { mode: "none", content: "" },
+      auth: { type: "apiKey", headerName: "apikey", secretRef: "SUPABASE_ANON_KEY" },
+      assertions: [
+        { type: "status", op: "eq", value: 200 },
       ],
       responseSchema: null,
     },

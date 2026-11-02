@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,17 +18,48 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+      // 1. Authenticate with Supabase Cloud Auth
+      const { data, error: supaError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error?.message || "Login failed");
+
+      if (supaError) {
+        // If email not confirmed yet in Supabase
+        if (supaError.message.toLowerCase().includes("email not confirmed")) {
+          router.push(`/verify-email?email=${encodeURIComponent(email.trim())}`);
+          return;
+        }
+
+        // Fallback to local auth
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.trim(), password }),
+        });
+        const localData = await res.json();
+        if (!res.ok) {
+          throw new Error(localData.error?.message || supaError.message || "Login failed");
+        }
+        router.push("/");
+        router.refresh();
+        return;
       }
-      router.push("/");
-      router.refresh();
+
+      if (data.user) {
+        // Sync verified session with backend
+        await fetch("/api/auth/supabase-sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: data.user.email,
+            supabaseUserId: data.user.id,
+          }),
+        });
+
+        router.push("/");
+        router.refresh();
+      }
     } catch (err: unknown) {
       if (err instanceof Error) setError(err.message);
       else setError("Login failed");

@@ -24,6 +24,7 @@
   "dependencies": {
     "@electric-sql/pglite": "0.5.14",
     "@neondatabase/serverless": "1.2.0",
+    "@supabase/supabase-js": "^2.118.0",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "drizzle-orm": "0.45.4",

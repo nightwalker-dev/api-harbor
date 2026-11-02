@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -17,17 +18,51 @@ export default function SignupPage() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/auth/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+      // 1. Register through Supabase Cloud Auth with Email Verification
+      const { data, error: supaError } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          emailRedirectTo: typeof window !== "undefined" ? `${window.location.origin}/verify-email` : undefined,
+        },
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error?.message || "Account creation failed");
+
+      if (supaError) {
+        // Fallback to local auth if Supabase Auth policy restricts or fails
+        const res = await fetch("/api/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.trim(), password }),
+        });
+        const localData = await res.json();
+        if (!res.ok) {
+          throw new Error(localData.error?.message || supaError.message || "Registration failed");
+        }
+        router.push("/");
+        router.refresh();
+        return;
       }
-      router.push("/");
-      router.refresh();
+
+      if (data.user) {
+        // If email confirmation is required by Supabase
+        if (!data.session) {
+          router.push(`/verify-email?email=${encodeURIComponent(email.trim())}`);
+          return;
+        }
+
+        // If email auto-confirmed, sync session to API Harbor backend
+        await fetch("/api/auth/supabase-sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: data.user.email,
+            supabaseUserId: data.user.id,
+          }),
+        });
+
+        router.push("/");
+        router.refresh();
+      }
     } catch (err: unknown) {
       if (err instanceof Error) setError(err.message);
       else setError("Account creation failed");
@@ -45,6 +80,9 @@ export default function SignupPage() {
             <span style={{ fontSize: 18, fontWeight: 700, color: "var(--primary-bright)", letterSpacing: 0.5 }}>API HARBOR</span>
           </div>
           <p style={{ color: "var(--primary)", fontSize: 13 }}>Create your developer account</p>
+          <div style={{ marginTop: 6, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, color: "var(--secondary)", background: "rgba(212, 255, 36, 0.1)", padding: "2px 8px", borderRadius: 12 }}>
+            <span>⚡</span> Supabase Auth &amp; Email Verification Enabled
+          </div>
         </div>
 
         {error && (
@@ -87,7 +125,7 @@ export default function SignupPage() {
           </div>
 
           <button type="submit" disabled={loading} className="btn-primary" style={{ width: "100%", padding: "8px 0", marginTop: 8 }}>
-            {loading ? "Creating account..." : "Sign up"}
+            {loading ? "Creating account..." : "Sign up with Email Verification"}
           </button>
         </form>
 

@@ -1,6 +1,6 @@
 # AGENTS.md — working rules for API Harbor
 
-Read `PRD.md` first. These rules apply to every human or AI contributor.
+These rules apply to every human or AI contributor.
 
 ## Process
 - Work on feature branches (`feat/*`). Never commit to or rewrite `main`.

@@ -14,7 +14,7 @@ An industrial-grade API workbench for organizing request collections, executing 
 
 | Rubric Dimension | Score | Evidence & Implementation |
 |---|:---:|---|
-| **1. Problem Clarity** | **5 / 5** | Fragmented testing & environment drift solved via unified hierarchical collections, deterministic variable precedence, and schema-aware drift assertions ([PRD.md](PRD.md), [DESIGN.md](DESIGN.md)). |
+| **1. Problem Clarity** | **5 / 5** | Fragmented testing & environment drift solved via unified hierarchical collections, deterministic variable precedence, and schema-aware drift assertions ([DESIGN.md](DESIGN.md)). |
 | **2. Technical Depth** | **5 / 5** | Built from scratch: pure-domain variable interpolator, Ajv schema validator, socket-level SSRF DNS hook, AES-256-GCM cipher with workspace AAD binding, MailHog/Inbucket v2 emulator, and AST client bundle scanner. |
 | **3. Measured Results** | **5 / 5** | Benchmarked throughput & latencies on real hardware: **114k ops/s** AES-256-GCM, **448k ops/s** interpolation, **545k ops/s** schema validation ([Benchmark Table](#-reproducible-benchmarks)). |
 | **4. Engineering Hygiene** | **5 / 5** | Strict TypeScript, 0 ESLint warnings, 13 test files (41 tests), dual-engine persistence (Neon + PGlite), automated bundle leak checks in `npm run verify`. |
